@@ -1,0 +1,167 @@
+<template>
+  <div class="container" onswipe="touchMove">
+    <!-- Main Layout -->
+    <div class="main-layout" if="{{$app.$def.screenShape === 'pill-shaped'}}">
+      
+      <!-- TOP: Money -->
+      <div class="header">
+        <text class="money-text">{{money}}$</text>
+      </div>
+
+      <!-- MIDDLE: Slots -->
+      <div class="game-board">
+        <div class="slots-container">
+          <div class="slot-cell" for="{{values}}">
+            <text class="slot-text">{{$item.value}}</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="buttons-row">
+        <input type="button" class="btn roll-btn" value="ROLL" @click="roll" />
+        <input type="button" class="btn" value="SHOP" @click="openShop" />
+      </div>
+
+      <!-- BOTTOM: Buttons -->
+      <div class="buttons-row">
+        <input type="button" class="btn exit-btn" value="EXIT" @click="exit" />
+      </div>
+
+    </div>
+  </div>
+</template>
+
+<script>
+import app from '@system.app';
+import device from '@system.device';
+
+export default {
+  data: {
+    money: 99,
+    values: [1, 0, 7].map(x => ({ value: x, color: 'green' }))
+  },
+
+  onInit() {
+    // Initialization if needed
+  },
+
+  roll() {
+    this.values[0].value = Math.floor(Math.random() * 10 % 10);
+    this.values[1].value = Math.floor(Math.random() * 10 % 10);
+    this.values[2].value = Math.floor(Math.random() * 10 % 10);
+  },
+
+  openShop() {
+    this.money -= 10;
+  },
+
+  exit() {
+    app.terminate();
+  },
+  
+  touchMove(e) {
+      // Handle swipe if needed
+  }
+};
+
+// #region Helpers
+
+// #endregion
+</script>
+
+<style>
+@import "./pillShaped.css" screen and (shape: pill-shaped);
+@import "./circle.css" screen and (shape: circle);
+@import "./rect.css" screen and (shape: rect);
+
+/* Base Container */
+.container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background-color: black;
+  width: 100%;
+  height: 100%;
+}
+
+/* Main Layout: Flex Column with Space Between */
+.main-layout {
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding-top: 20px;
+  padding-bottom: 20px; /* Extra bottom padding for curve */
+}
+
+/* Header Area */
+.header {
+  height: 50px;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.money-text {
+  color: #ffffff;
+  font-size: 42px;
+  font-weight: bold;
+}
+
+/* Middle Game Board */
+.game-board {
+  flex-grow: 1;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.slots-container {
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+
+.slot-cell {
+  width: 90px;
+  height: 90px;
+  background-color: #45a0a0; /* Using cadetblue-ish tone */
+  margin: 0 4px;
+  border-radius: 8px;
+  justify-content: center;
+  align-items: center;
+}
+
+.slot-text {
+  font-size: 40px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+/* Footer Controls */
+.buttons-row {
+  flex-direction: row;
+  justify-content: center; /* Center buttons horizontally */
+  align-items: center;
+  height: 70px;
+  width: 100%;
+}
+
+.btn {
+  width: 120px;
+  height: 80px;
+  margin: 0 4px;
+  color: white;
+  background-color: dimgray;
+}
+
+.roll-btn {
+  background-color: #3498db; /* Blue */
+}
+
+.exit-btn {
+  background-color: #bc8f8f; /* Rosybrown from original */
+}
+</style>

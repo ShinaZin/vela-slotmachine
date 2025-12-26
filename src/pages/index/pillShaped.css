@@ -1,0 +1,44 @@
+.container {
+  display: flex;
+  padding: 20px 0px 20px 0px;
+}
+
+.flexcol {
+  display: flex;
+  flex-direction: column;
+}
+
+.flexrow {
+  display: flex;
+  flex-direction: row;
+}
+
+.flexgrow {
+  flex-grow: 1;
+}
+
+.maxControlHeight {
+  max-height: 24px;
+}
+
+.width100 {
+  width: 100%;
+}
+
+.marginH {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.marginV {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.alignItemsCenter {
+  align-items: center;
+}
+
+.justifyCenter {
+  justify-content: center;
+}
