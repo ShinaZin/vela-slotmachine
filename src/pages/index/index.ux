@@ -13,10 +13,17 @@
         <!-- Slots in upper half -->
         <div class="game-board">
           <div class="slots-container">
-            <div class="slot-cell" for="{{values}}">
-              <text class="slot-text">{{$item.value}}</text>
+            <div class="slot-cell" for="{{values}}" style="background-color: {{symbolColors[$item.value]}}">
+              <text class="slot-text">{{symbols[$item.value]}}</text>
             </div>
           </div>
+        </div>
+
+        <!-- Bet control block -->
+        <div class="bet-control">
+          <input type="button" class="bet-btn" value="-" @click="decreaseBet" />
+          <text class="bet-text">{{bet}}$</text>
+          <input type="button" class="bet-btn" value="+" @click="increaseBet" />
         </div>
 
         <!-- Game buttons right below slots -->
@@ -41,8 +48,11 @@ import device from '@system.device';
 
 export default {
   data: {
-    money: 99,
-    values: [1, 0, 7].map(x => ({ value: x, color: 'green' }))
+    money: 100,
+    bet: 1,
+    values: [0, 1, 2].map(x => ({ value: x, color: 'green' })),
+    symbols: ['*', '#', '$', '%', '&'],
+    symbolColors: ['#CC5555', '#3BA8A0', '#CCB855', '#75B8A8', '#CC7077']
   },
 
   onInit() {
@@ -50,9 +60,47 @@ export default {
   },
 
   roll() {
-    this.values[0].value = Math.floor(Math.random() * 10 % 10);
-    this.values[1].value = Math.floor(Math.random() * 10 % 10);
-    this.values[2].value = Math.floor(Math.random() * 10 % 10);
+    // Проверяем наличие монет
+    if (this.money < this.bet) {
+      return; // Недостаточно монет для игры
+    }
+
+    // Отнимаем ставку
+    this.money -= this.bet;
+
+    // Генерируем случайные значения от 0 до 4 (5 вариантов)
+    this.values[0].value = Math.floor(Math.random() * 5);
+    this.values[1].value = Math.floor(Math.random() * 5);
+    this.values[2].value = Math.floor(Math.random() * 5);
+
+    // Проверяем комбинации
+    this.checkWin();
+  },
+
+  increaseBet() {
+    if (this.bet < this.money) {
+      this.bet += 1;
+    }
+  },
+
+  decreaseBet() {
+    if (this.bet > 1) {
+      this.bet -= 1;
+    }
+  },
+
+  checkWin() {
+    const v0 = this.values[0].value;
+    const v1 = this.values[1].value;
+    const v2 = this.values[2].value;
+
+    // Если все три одинаковые
+    if (v0 === v1 && v1 === v2) {
+      // Начисляем монеты в зависимости от комбинации (умножаем на ставку)
+      const rewards = [5, 10, 50, 100, 5]; // Награды для каждого символа
+      const winAmount = rewards[v0] * this.bet;
+      this.money += winAmount;
+    }
   },
 
   openShop() {
@@ -133,7 +181,7 @@ export default {
   justify-content: center;
   align-items: center;
   width: 100%;
-  margin-bottom: 20px;
+  margin-bottom: 35px;
 }
 
 .slots-container {
@@ -147,7 +195,6 @@ export default {
   display: flex;
   width: 90px;
   height: 90px;
-  background-color: #45a0a0;
   margin: 0 4px;
   border-radius: 8px;
   justify-content: center;
@@ -158,6 +205,36 @@ export default {
   font-size: 40px;
   color: #ffffff;
   font-weight: bold;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8), -1px -1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* Bet control block */
+.bet-control {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 35px;
+  flex-shrink: 0;
+}
+
+.bet-btn {
+  width: 80px;
+  height: 65px;
+  margin: 0 15px;
+  color: white;
+  background-color: #555555;
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.bet-text {
+  color: #ffffff;
+  font-size: 32px;
+  font-weight: bold;
+  min-width: 50px;
+  text-align: center;
 }
 
 /* Game buttons row (ROLL/SHOP) */
