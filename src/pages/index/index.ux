@@ -3,39 +3,60 @@
     <!-- Main Layout -->
     <div class="main-layout" if="{{$app.$def.screenShape === 'pill-shaped'}}">
       
-      <!-- TOP: Money -->
-      <div class="header">
-        <text class="money-text">{{money}}$</text>
+      <!-- Exit confirmation screen -->
+      <div class="exit-confirm-screen flex-column flex-center" if="{{showExitConfirm}}">
+        <text class="exit-question text-white text-bold">Are you sure?</text>
+        <div class="exit-buttons flex-row flex-center">
+          <input type="button" class="btn confirm-btn" value="YES" @click="confirmExit" />
+          <input type="button" class="btn cancel-btn" value="NO" @click="cancelExit" />
+        </div>
       </div>
 
-      <!-- CENTER: Flexible area with slots and game buttons -->
-      <div class="center-area">
-        <!-- Slots in upper half -->
-        <div class="game-board">
-          <div class="slots-container">
-            <div class="slot-cell" for="{{values}}" style="background-color: {{symbolColors[$item.value]}}">
-              <text class="slot-text">{{symbols[$item.value]}}</text>
+      <!-- Main game screen -->
+      <div class="main-game-screen flex-column" if="{{!showExitConfirm}}">
+        <!-- TOP: Money -->
+        <div class="header flex-center">
+          <text class="money-text text-white text-bold">{{money}}$</text>
+        </div>
+
+        <!-- CENTER: Flexible area with slots and game buttons -->
+        <div class="center-area flex-column flex-center">
+          <!-- Game Over or Slots -->
+          <div class="game-board flex-column flex-center">
+            <!-- Game Over message -->
+            <div class="game-over-message flex-center" if="{{isGameOver}}">
+              <text class="game-over-text">Game over</text>
             </div>
+            <!-- Win message -->
+            <div class="win-message flex-center" if="{{showWinMessage && !isGameOver}}">
+              <text class="win-text">{{winMessage}}</text>
+            </div>
+            <!-- Slots -->
+            <div class="slots-container flex-row flex-center" if="{{!isGameOver}}">
+              <div class="slot-cell flex-center" for="{{values}}" style="background-color: {{symbolColors[$item.value]}}">
+                <text class="slot-text text-white text-bold">{{symbols[$item.value]}}</text>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bet control block -->
+          <div class="bet-control flex-row flex-center" if="{{!isGameOver}}">
+            <input type="button" class="bet-btn" value="-" @click="decreaseBet" />
+            <text class="bet-text text-white text-bold">{{bet}}$</text>
+            <input type="button" class="bet-btn" value="+" @click="increaseBet" />
+          </div>
+
+          <!-- Game button -->
+          <div class="game-buttons-row flex-row flex-center">
+            <input type="button" class="btn roll-btn{{isSpinning ? '_disabled' : ''}}" value="{{rollButtonText}}" @click="roll" if="{{!isGameOver}}" />
+            <input type="button" class="btn restart-btn" value="RESTART" @click="restart" if="{{isGameOver}}" />
           </div>
         </div>
 
-        <!-- Bet control block -->
-        <div class="bet-control">
-          <input type="button" class="bet-btn" value="-" @click="decreaseBet" />
-          <text class="bet-text">{{bet}}$</text>
-          <input type="button" class="bet-btn" value="+" @click="increaseBet" />
+        <!-- BOTTOM: Exit button -->
+        <div class="buttons-row flex-row flex-center">
+          <input type="button" class="btn exit-btn" value="EXIT" @click="exit" />
         </div>
-
-        <!-- Game buttons right below slots -->
-        <div class="game-buttons-row">
-          <input type="button" class="btn roll-btn" value="ROLL" @click="roll" />
-          <input type="button" class="btn" value="SHOP" @click="openShop" />
-        </div>
-      </div>
-
-      <!-- BOTTOM: Exit button -->
-      <div class="buttons-row">
-        <input type="button" class="btn exit-btn" value="EXIT" @click="exit" />
       </div>
 
     </div>
@@ -50,9 +71,18 @@ export default {
   data: {
     money: 100,
     bet: 1,
-    values: [0, 1, 2].map(x => ({ value: x, color: 'green' })),
+    values: [0, 0, 0].map(x => ({ value: x })),
     symbols: ['*', '#', '$', '%', '&'],
-    symbolColors: ['#CC5555', '#3BA8A0', '#CCB855', '#75B8A8', '#CC7077']
+    symbolColors: ['#CC5555', '#3BA8A0', '#CCB855', '#75B8A8', '#CC7077'],
+    isSpinning: false,
+    spinIntervals: [],
+    rollButtonText: 'ROLL',
+    countdownTimer: null,
+    showWinMessage: false,
+    winMessage: '',
+    winMessageTimer: null,
+    showExitConfirm: false,
+    isGameOver: false
   },
 
   onInit() {
@@ -60,32 +90,98 @@ export default {
   },
 
   roll() {
-    // Проверяем наличие монет
-    if (this.money < this.bet) {
-      return; // Недостаточно монет для игры
+    // Проверяем наличие монет и не запускаем, если уже крутится
+    if (this.money < this.bet || this.isSpinning) {
+      return;
     }
 
     // Отнимаем ставку
     this.money -= this.bet;
 
-    // Генерируем случайные значения от 0 до 4 (5 вариантов)
-    this.values[0].value = Math.floor(Math.random() * 5);
-    this.values[1].value = Math.floor(Math.random() * 5);
-    this.values[2].value = Math.floor(Math.random() * 5);
+    // Устанавливаем флаг вращения
+    this.isSpinning = true;
 
-    // Проверяем комбинации
-    this.checkWin();
+    // Генерируем финальные значения
+    const finalValues = [
+      Math.floor(Math.random() * 5),
+      Math.floor(Math.random() * 5),
+      Math.floor(Math.random() * 5)
+    ];
+
+    // Запускаем анимацию вращения
+    this.startSpinAnimation(finalValues);
+  },
+
+  startSpinAnimation(finalValues) {
+    // Очищаем предыдущие интервалы и таймеры
+    this.spinIntervals.forEach(interval => clearInterval(interval));
+    this.spinIntervals = [];
+    if (this.countdownTimer) {
+      clearTimeout(this.countdownTimer);
+    }
+
+    // Скорость вращения (миллисекунды между сменами символов)
+    const spinSpeed = 50;
+    const spinDuration = 3000; // 3 секунды
+    let countdown = 3;
+
+    // Запускаем вращение для каждого слота
+    for (let i = 0; i < 3; i++) {
+      const interval = setInterval(() => {
+        this.values[i].value = Math.floor(Math.random() * 5);
+      }, spinSpeed);
+      this.spinIntervals.push(interval);
+    }
+
+    // Показываем обратный отсчет на кнопке
+    const updateCountdown = () => {
+      if (countdown > 0) {
+        this.rollButtonText = countdown.toString();
+        countdown--;
+        this.countdownTimer = setTimeout(updateCountdown, 1000);
+      } else {
+        this.rollButtonText = 'ROLL';
+      }
+    };
+    updateCountdown();
+
+    // Останавливаем вращение через 3 секунды и устанавливаем финальные значения
+    setTimeout(() => {
+      // Останавливаем все интервалы
+      this.spinIntervals.forEach(interval => clearInterval(interval));
+      this.spinIntervals = [];
+      if (this.countdownTimer) {
+        clearTimeout(this.countdownTimer);
+        this.countdownTimer = null;
+      }
+
+      // Устанавливаем финальные значения
+      this.values[0].value = finalValues[0];
+      this.values[1].value = finalValues[1];
+      this.values[2].value = finalValues[2];
+
+      // Возвращаем текст кнопки
+      this.rollButtonText = 'ROLL';
+
+      // Снимаем флаг вращения
+      this.isSpinning = false;
+
+      // Проверяем комбинации
+      this.checkWin();
+    }, spinDuration);
   },
 
   increaseBet() {
     if (this.bet < this.money) {
       this.bet += 1;
+      this.checkGameOver();
     }
   },
 
   decreaseBet() {
     if (this.bet > 1) {
       this.bet -= 1;
+      this.checkGameOver();
     }
   },
 
@@ -96,19 +192,78 @@ export default {
 
     // Если все три одинаковые
     if (v0 === v1 && v1 === v2) {
-      // Начисляем монеты в зависимости от комбинации (умножаем на ставку)
-      const rewards = [5, 10, 50, 100, 5]; // Награды для каждого символа
-      const winAmount = rewards[v0] * this.bet;
+      // Множители для каждой комбинации (выигрыш = ставка × множитель)
+      // Символы: *, #, $, %, &
+      // Индексы: 0, 1, 2, 3, 4
+      const multipliers = [5, 10, 50, 100, 5]; // Множители для каждого символа
+      const multiplier = multipliers[v0];
+      const winAmount = this.bet * multiplier;
+      
       this.money += winAmount;
+
+      // Определяем сообщение о выигрыше
+      if (v0 === 3) {
+        // Джекпот (символ % дает множитель x100)
+        this.winMessage = 'Jackpot!';
+      } else {
+        this.winMessage = 'Yayy!';
+      }
+
+      // Показываем сообщение
+      this.showWinMessage = true;
+
+      // Скрываем сообщение через 2.5 секунды
+      if (this.winMessageTimer) {
+        clearTimeout(this.winMessageTimer);
+      }
+      this.winMessageTimer = setTimeout(() => {
+        this.showWinMessage = false;
+        this.winMessage = '';
+      }, 2500);
+    }
+    
+    // Проверяем Game Over после завершения раунда (после всех расчетов)
+    this.checkGameOver();
+  },
+
+  checkGameOver() {
+    this.isGameOver = this.money <= 0;
+  },
+
+  restart() {
+    // Сбрасываем игру
+    this.money = 100;
+    this.bet = 1;
+    this.values = [0, 0, 0].map(x => ({ value: x }));
+    this.isSpinning = false;
+    this.rollButtonText = 'ROLL';
+    this.showWinMessage = false;
+    this.winMessage = '';
+    this.isGameOver = false;
+    
+    // Очищаем таймеры
+    this.spinIntervals.forEach(interval => clearInterval(interval));
+    this.spinIntervals = [];
+    if (this.countdownTimer) {
+      clearTimeout(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+    if (this.winMessageTimer) {
+      clearTimeout(this.winMessageTimer);
+      this.winMessageTimer = null;
     }
   },
 
-  openShop() {
-    this.money -= 10;
+  exit() {
+    this.showExitConfirm = true;
   },
 
-  exit() {
+  confirmExit() {
     app.terminate();
+  },
+
+  cancelExit() {
+    this.showExitConfirm = false;
   },
   
   touchMove(e) {
@@ -122,155 +277,7 @@ export default {
 </script>
 
 <style>
-@import "./pillShaped.css" screen and (shape: pill-shaped);
-@import "./circle.css" screen and (shape: circle);
-@import "./rect.css" screen and (shape: rect);
-
-/* Base Container */
-.container {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  background-color: black;
-  width: 100%;
-  height: 100%;
-}
-
-/* Main Layout: Flex Column */
-.main-layout {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-  padding-top: 20px;
-  padding-bottom: 20px;
-}
-
-/* Header Area */
-.header {
-  display: flex;
-  height: 50px;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  flex-shrink: 0;
-}
-
-.money-text {
-  color: #ffffff;
-  font-size: 42px;
-  font-weight: bold;
-}
-
-/* Center Area: Takes all available space */
-.center-area {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  min-height: 0;
-}
-
-/* Middle Game Board */
-.game-board {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 35px;
-}
-
-.slots-container {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-}
-
-.slot-cell {
-  display: flex;
-  width: 90px;
-  height: 90px;
-  margin: 0 4px;
-  border-radius: 8px;
-  justify-content: center;
-  align-items: center;
-}
-
-.slot-text {
-  font-size: 40px;
-  color: #ffffff;
-  font-weight: bold;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8), -1px -1px 2px rgba(0, 0, 0, 0.8);
-}
-
-/* Bet control block */
-.bet-control {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 35px;
-  flex-shrink: 0;
-}
-
-.bet-btn {
-  width: 80px;
-  height: 65px;
-  margin: 0 15px;
-  color: white;
-  background-color: #555555;
-  font-size: 32px;
-  font-weight: bold;
-}
-
-.bet-text {
-  color: #ffffff;
-  font-size: 32px;
-  font-weight: bold;
-  min-width: 50px;
-  text-align: center;
-}
-
-/* Game buttons row (ROLL/SHOP) */
-.game-buttons-row {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  flex-shrink: 0;
-}
-
-/* Footer Controls (EXIT) */
-.buttons-row {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  height: 70px;
-  width: 100%;
-  flex-shrink: 0;
-}
-
-.btn {
-  width: 120px;
-  height: 80px;
-  margin: 0 4px;
-  color: white;
-  background-color: dimgray;
-}
-
-.roll-btn {
-  background-color: #3498db; /* Blue */
-}
-
-.exit-btn {
-  background-color: #bc8f8f; /* Rosybrown from original */
-}
+@import "./styles/pillShaped.css" screen and (shape: pill-shaped);
+@import "./styles/circle.css" screen and (shape: circle);
+@import "./styles/rect.css" screen and (shape: rect);
 </style>
