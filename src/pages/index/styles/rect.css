@@ -27,12 +27,12 @@
   font-size: 32px;
 }
 
-.win-message {
+.status-message {
   margin-bottom: 12px;
   height: 45px;
 }
 
-.win-text {
+.status-text {
   font-size: 28px;
 }
 
@@ -51,14 +51,16 @@
 }
 
 .bet-btn {
-  width: 70px;
+  width: 55px;
   height: 55px;
-  margin: 0 12px;
+  margin: 0;
+  border-radius: 50%;
   font-size: 28px;
 }
 
 .bet-text {
-  font-size: 28px;
+  font-size: 36px;
+  margin: 0 12px;
 }
 
 .game-buttons-row,

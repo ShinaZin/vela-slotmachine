@@ -16,7 +16,7 @@
       <div class="main-game-screen flex-column" if="{{!showExitConfirm}}">
         <!-- TOP: Money -->
         <div class="header flex-center">
-          <text class="money-text text-white text-bold">{{money}}$</text>
+          <text class="money-text text-white text-bold">{{formatMoney(money)}}</text>
         </div>
 
         <!-- CENTER: Flexible area with slots and game buttons -->
@@ -27,9 +27,9 @@
             <div class="game-over-message flex-center" if="{{isGameOver}}">
               <text class="game-over-text">Game over</text>
             </div>
-            <!-- Win message -->
-            <div class="win-message flex-center" if="{{showWinMessage && !isGameOver}}">
-              <text class="win-text">{{winMessage}}</text>
+            <!-- Status message - always visible when not game over -->
+            <div class="status-message flex-center" if="{{!isGameOver}}">
+              <text class="status-text">{{statusMessage}}</text>
             </div>
             <!-- Slots -->
             <div class="slots-container flex-row flex-center" if="{{!isGameOver}}">
@@ -41,8 +41,8 @@
 
           <!-- Bet control block -->
           <div class="bet-control flex-row flex-center" if="{{!isGameOver}}">
-            <input type="button" class="bet-btn" value="-" @click="decreaseBet" />
-            <text class="bet-text text-white text-bold">{{bet}}$</text>
+            <input type="button" class="bet-btn m" value="-" @click="decreaseBet" />
+            <text class="bet-text text-white text-bold">{{formatMoney(bet)}}</text>
             <input type="button" class="bet-btn" value="+" @click="increaseBet" />
           </div>
 
@@ -79,21 +79,30 @@ export default {
     money: 100,
     bet: 1,
     values: [0, 0, 0].map(x => ({ value: x })),
-    symbols: ['*', '#', '$', '%', '&'],
-    symbolColors: ['#CC5555', '#3BA8A0', '#CCB855', '#75B8A8', '#CC7077'],
+    symbols: ['@', '#', '$', '7', '+'],
+    symbolColors: ['#CC5555', '#3BA8A0', '#75B8A8', '#CCB855', '#CC7077'],
     isSpinning: false,
     spinIntervals: [],
     rollButtonText: 'ROLL',
     countdownTimer: null,
-    showWinMessage: false,
-    winMessage: '',
-    winMessageTimer: null,
     showExitConfirm: false,
-    isGameOver: false
+    isGameOver: false,
+    statusMessage: "Let's roll",
+    loseMessages: [
+      "Better luck next time",
+      "Try again",
+      "Almost there",
+      "Next time",
+      "Keep trying"
+    ]
   },
 
   onInit() {
     // Initialization if needed
+  },
+
+  formatMoney(value) {
+    return formatMoney(value);
   },
 
   roll() {
@@ -108,11 +117,14 @@ export default {
     // Устанавливаем флаг вращения
     this.isSpinning = true;
 
+    // Показываем сообщение о ожидании
+    this.statusMessage = "Wait...";
+
     // Генерируем финальные значения
     const finalValues = [
-      Math.floor(Math.random() * 5),
-      Math.floor(Math.random() * 5),
-      Math.floor(Math.random() * 5)
+      randomInt(5),
+      randomInt(5),
+      randomInt(5)
     ];
 
     // Запускаем анимацию вращения
@@ -125,6 +137,7 @@ export default {
     this.spinIntervals = [];
     if (this.countdownTimer) {
       clearTimeout(this.countdownTimer);
+      this.countdownTimer = null;
     }
 
     // Скорость вращения (миллисекунды между сменами символов)
@@ -135,7 +148,7 @@ export default {
     // Запускаем вращение для каждого слота
     for (let i = 0; i < 3; i++) {
       const interval = setInterval(() => {
-        this.values[i].value = Math.floor(Math.random() * 5);
+        this.values[i].value = randomInt(5);
       }, spinSpeed);
       this.spinIntervals.push(interval);
     }
@@ -173,7 +186,7 @@ export default {
       // Снимаем флаг вращения
       this.isSpinning = false;
 
-      // Проверяем комбинации
+      // Проверяем комбинации (обновит statusMessage)
       this.checkWin();
     }, spinDuration);
   },
@@ -181,14 +194,12 @@ export default {
   increaseBet() {
     if (this.bet < this.money) {
       this.bet += 1;
-      this.checkGameOver();
     }
   },
 
   decreaseBet() {
     if (this.bet > 1) {
       this.bet -= 1;
-      this.checkGameOver();
     }
   },
 
@@ -200,7 +211,7 @@ export default {
     // Если все три одинаковые
     if (v0 === v1 && v1 === v2) {
       // Множители для каждой комбинации (выигрыш = ставка × множитель)
-      // Символы: *, #, $, %, &
+      // Символы: *, #, $, 7, &
       // Индексы: 0, 1, 2, 3, 4
       const multipliers = [5, 10, 50, 100, 5]; // Множители для каждого символа
       const multiplier = multipliers[v0];
@@ -210,23 +221,15 @@ export default {
 
       // Определяем сообщение о выигрыше
       if (v0 === 3) {
-        // Джекпот (символ % дает множитель x100)
-        this.winMessage = 'Jackpot!';
+        // Джекпот (символ 7 дает множитель x100)
+        this.statusMessage = 'Jackpot!';
       } else {
-        this.winMessage = 'Yayy!';
+        this.statusMessage = 'Yayy!';
       }
-
-      // Показываем сообщение
-      this.showWinMessage = true;
-
-      // Скрываем сообщение через 2.5 секунды
-      if (this.winMessageTimer) {
-        clearTimeout(this.winMessageTimer);
-      }
-      this.winMessageTimer = setTimeout(() => {
-        this.showWinMessage = false;
-        this.winMessage = '';
-      }, 2500);
+    } else {
+      // Проигрыш - показываем случайную фразу
+      const randomIndex = randomInt(this.loseMessages.length);
+      this.statusMessage = this.loseMessages[randomIndex];
     }
     
     // Проверяем Game Over после завершения раунда (после всех расчетов)
@@ -244,8 +247,7 @@ export default {
     this.values = [0, 0, 0].map(x => ({ value: x }));
     this.isSpinning = false;
     this.rollButtonText = 'ROLL';
-    this.showWinMessage = false;
-    this.winMessage = '';
+    this.statusMessage = "Let's roll";
     this.isGameOver = false;
     
     // Очищаем таймеры
@@ -254,10 +256,6 @@ export default {
     if (this.countdownTimer) {
       clearTimeout(this.countdownTimer);
       this.countdownTimer = null;
-    }
-    if (this.winMessageTimer) {
-      clearTimeout(this.winMessageTimer);
-      this.winMessageTimer = null;
     }
   },
 
@@ -279,6 +277,40 @@ export default {
 };
 
 // #region Helpers
+
+/**
+ * Генерирует случайное целое число от 0 до max (не включая max)
+ * @param {number} max - Максимальное значение (не включается)
+ * @returns {number} Случайное число от 0 до max-1
+ */
+function randomInt(max) {
+  return Math.floor(Math.random() * max);
+}
+
+/**
+ * Форматирует число для отображения денег
+ * Если число >= 1000, показывает в формате k (например, 1k $, 1.2k $)
+ * Максимум 3 знака + знак доллара
+ * @param {number} value - Значение для форматирования
+ * @returns {string} Отформатированная строка
+ */
+function formatMoney(value) {
+  if (value < 1000) {
+    return value + '$';
+  }
+  
+  // Преобразуем в тысячи
+  const thousands = value / 1000;
+  
+  // Если целое число тысяч (например, 1000, 2000)
+  if (thousands % 1 === 0) {
+    return thousands + 'k $';
+  }
+  
+  // Округляем до одного знака после запятой
+  const rounded = Math.round(thousands * 10) / 10;
+  return rounded + 'k $';
+}
 
 // #endregion
 </script>

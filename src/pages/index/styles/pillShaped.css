@@ -3,3 +3,50 @@
 .container {
   padding: 20px 0px 20px 0px;
 }
+
+/* ===== Pill-Shaped Screen - Larger Sizes ===== */
+.slot-cell {
+  width: 135px;
+  height: 135px;
+  margin: 0 6px;
+}
+
+.slot-text {
+  font-size: 60px;
+}
+
+.bet-btn {
+  width: 98px;
+  height: 98px;
+  font-size: 48px;
+}
+
+.bet-text {
+  font-size: 42px;
+  margin: 0 15px;
+}
+
+.btn {
+  width: 252px;
+  height: 144px;
+  margin: 0 7px;
+  font-size: 43px;
+}
+
+.restart-btn {
+  min-width: 360px;
+  padding-left: 27px;
+  padding-right: 27px;
+}
+
+.exit-question {
+  font-size: 43px;
+  margin-bottom: 36px;
+}
+
+.confirm-btn,
+.cancel-btn {
+  width: 180px;
+  height: 126px;
+  font-size: 36px;
+}
