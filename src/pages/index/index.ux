@@ -1,7 +1,7 @@
 <template>
   <div class="container" onswipe="touchMove">
     <!-- Main Layout -->
-    <div class="main-layout" if="{{$app.$def.screenShape === 'pill-shaped'}}">
+    <div class="main-layout">
       
       <!-- Exit confirmation screen -->
       <div class="exit-confirm-screen flex-column flex-center" if="{{showExitConfirm}}">
@@ -46,15 +46,22 @@
             <input type="button" class="bet-btn" value="+" @click="increaseBet" />
           </div>
 
-          <!-- Game button -->
-          <div class="game-buttons-row flex-row flex-center">
+          <!-- Game button - для pill-shaped -->
+          <div class="game-buttons-row flex-row flex-center" if="{{$app.$def.screenShape === 'pill-shaped'}}">
             <input type="button" class="btn roll-btn{{isSpinning ? '_disabled' : ''}}" value="{{rollButtonText}}" @click="roll" if="{{!isGameOver}}" />
             <input type="button" class="btn restart-btn" value="RESTART" @click="restart" if="{{isGameOver}}" />
           </div>
         </div>
 
-        <!-- BOTTOM: Exit button -->
-        <div class="buttons-row flex-row flex-center">
+        <!-- BOTTOM: Exit button - в столбец для pill-shaped -->
+        <div class="buttons-row flex-row flex-center" if="{{$app.$def.screenShape === 'pill-shaped'}}">
+          <input type="button" class="btn exit-btn" value="EXIT" @click="exit" />
+        </div>
+
+        <!-- BOTTOM: ROLL и EXIT в одном ряду для circle и rect -->
+        <div class="buttons-row-combined flex-row flex-center" if="{{$app.$def.screenShape !== 'pill-shaped'}}">
+          <input type="button" class="btn roll-btn{{isSpinning ? '_disabled' : ''}}" value="{{rollButtonText}}" @click="roll" if="{{!isGameOver}}" />
+          <input type="button" class="btn restart-btn" value="RESTART" @click="restart" if="{{isGameOver}}" />
           <input type="button" class="btn exit-btn" value="EXIT" @click="exit" />
         </div>
       </div>

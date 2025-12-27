@@ -1,2 +1,90 @@
 @import "./main.css";
 
+/* ===== Rect Screen Adaptations ===== */
+.main-layout {
+  padding-top: 15px;
+  padding-bottom: 15px;
+}
+
+.header {
+  height: 40px;
+}
+
+.money-text {
+  font-size: 36px;
+}
+
+.game-board {
+  margin-bottom: 25px;
+  min-height: 100px;
+}
+
+.game-over-message {
+  height: 100px;
+}
+
+.game-over-text {
+  font-size: 32px;
+}
+
+.win-message {
+  margin-bottom: 12px;
+  height: 45px;
+}
+
+.win-text {
+  font-size: 28px;
+}
+
+.slot-cell {
+  width: 75px;
+  height: 75px;
+  margin: 0 3px;
+}
+
+.slot-text {
+  font-size: 34px;
+}
+
+.bet-control {
+  margin-bottom: 25px;
+}
+
+.bet-btn {
+  width: 70px;
+  height: 55px;
+  margin: 0 12px;
+  font-size: 28px;
+}
+
+.bet-text {
+  font-size: 28px;
+}
+
+.game-buttons-row,
+.buttons-row-combined {
+  margin-top: 18px;
+}
+
+.btn {
+  width: 120px;
+  height: 70px;
+  margin: 0 3px;
+}
+
+.restart-btn {
+  min-width: 150px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.exit-question {
+  font-size: 28px;
+  margin-bottom: 25px;
+}
+
+.confirm-btn,
+.cancel-btn {
+  width: 90px;
+  height: 60px;
+}
