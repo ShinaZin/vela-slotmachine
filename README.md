@@ -5,6 +5,8 @@ A classic slot machine game designed for Vela OS smartwatches and wearable devic
 ![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Vela%20OS-orange)
 
+<p align="center"> <img width="316" height="590" alt="Screenshot 2025-12-27 233833" src="https://github.com/user-attachments/assets/f7c7009c-1da5-4972-a0f0-d32adf02f1f8" /></p>
+
 ## 📖 Description
 
 Slot Machine is a fun gambling-style game built for Vela OS wearable devices. Spin the reels, place your bets, and try to win big! The game features smooth animations, haptic feedback, and an intuitive interface optimized for small screens.
