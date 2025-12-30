@@ -33,8 +33,8 @@
             </div>
             <!-- Slots -->
             <div class="slots-container flex-row flex-center" if="{{!isGameOver}}">
-              <div class="slot-cell flex-center" for="{{values}}" style="background-color: {{symbolColors[$item.value]}}">
-                <text class="slot-text text-white text-bold">{{symbols[$item.value]}}</text>
+              <div class="slot-cell flex-center" for="{{values}}" style="background-color: {{$item.color}}">
+                <text class="slot-text text-white text-bold">{{$item.char}}</text>
               </div>
             </div>
           </div>
@@ -71,17 +71,30 @@
 </template>
 
 <script>
+// @ts-check
 import app from '@system.app';
 import vibrator from '@system.vibrator';
 
 export default {
+  /**
+   * @typedef {import('./types').SymbolConfig} SymbolConfig
+   */
+
   data: {
     money: 100,
     bet: 1,
-    values: [0, 0, 0].map(x => ({ value: x })),
-    symbols: ['@', '#', '$', '7', '+'],
-    symbolColors: ['#CC5555', '#3BA8A0', '#75B8A8', '#CCB855', '#CC7077'],
+    /** @type {SymbolConfig[]} */
+    symbolsConfig: [
+      { char: '@', color: '#CC5555', multiplier: 5, isJackpot: false },
+      { char: '#', color: '#3BA8A0', multiplier: 10, isJackpot: false },
+      { char: '$', color: '#75B8A8', multiplier: 50, isJackpot: false },
+      { char: '7', color: '#CCB855', multiplier: 100, isJackpot: true },
+      { char: '+', color: '#CC7077', multiplier: 5, isJackpot: false }
+    ],
+    /** @type {[SymbolConfig, SymbolConfig, SymbolConfig]} */
+    values: [],
     isSpinning: false,
+    /** @type {number[]} */
     spinIntervals: [],
     rollButtonText: 'ROLL',
     countdownTimer: null,
@@ -98,7 +111,12 @@ export default {
   },
 
   onInit() {
-    // Initialization if needed
+    // Инициализируем начальные значения слотов
+    this.values = [
+      this.symbolsConfig[0],
+      this.symbolsConfig[0],
+      this.symbolsConfig[0],
+    ];
   },
 
   formatMoney(value) {
@@ -120,17 +138,19 @@ export default {
     // Показываем сообщение о ожидании
     this.statusMessage = "Wait...";
 
-    // Генерируем финальные значения
+    // Генерируем финальные значения (количество символов)
+    const symbolCount = this.symbolsConfig.length;
     const finalValues = [
-      randomInt(5),
-      randomInt(5),
-      randomInt(5)
+      randomInt(symbolCount),
+      randomInt(symbolCount),
+      randomInt(symbolCount)
     ];
 
     // Запускаем анимацию вращения
     this.startSpinAnimation(finalValues);
   },
 
+  /** @param {number[]} finalValues  */
   startSpinAnimation(finalValues) {
     // Очищаем предыдущие интервалы и таймеры
     this.spinIntervals.forEach(interval => clearInterval(interval));
@@ -146,9 +166,11 @@ export default {
     let countdown = 3;
 
     // Запускаем вращение для каждого слота
+    const symbolCount = this.symbolsConfig.length;
     for (let i = 0; i < 3; i++) {
       const interval = setInterval(() => {
-        this.values[i].value = randomInt(5);
+        const randomIndex = randomInt(symbolCount);
+        this.values[i] = this.symbolsConfig[randomIndex];
       }, spinSpeed);
       this.spinIntervals.push(interval);
     }
@@ -176,9 +198,7 @@ export default {
       }
 
       // Устанавливаем финальные значения
-      this.values[0].value = finalValues[0];
-      this.values[1].value = finalValues[1];
-      this.values[2].value = finalValues[2];
+      this.values = finalValues.map(v => this.symbolsConfig[v]);
 
       // Возвращаем текст кнопки
       this.rollButtonText = 'ROLL';
@@ -204,28 +224,19 @@ export default {
   },
 
   checkWin() {
-    const v0 = this.values[0].value;
-    const v1 = this.values[1].value;
-    const v2 = this.values[2].value;
-
+    const [firstSymbol] = this.values;
+    
     // Если все три одинаковые
-    if (v0 === v1 && v1 === v2) {
-      // Множители для каждой комбинации (выигрыш = ставка × множитель)
-      // Символы: *, #, $, 7, &
-      // Индексы: 0, 1, 2, 3, 4
-      const multipliers = [5, 10, 50, 100, 5]; // Множители для каждого символа
-      const multiplier = multipliers[v0];
+    if (this.values.every(symbol => symbol.char === firstSymbol.char)) {
+      // Получаем конфигурацию выигравшего символа
+      const symbolConfig = firstSymbol;
+      const multiplier = symbolConfig.multiplier;
       const winAmount = this.bet * multiplier;
       
       this.money += winAmount;
 
       // Определяем сообщение о выигрыше
-      if (v0 === 3) {
-        // Джекпот (символ 7 дает множитель x100)
-        this.statusMessage = 'Jackpot!';
-      } else {
-        this.statusMessage = 'Yayy!';
-      }
+      this.statusMessage = symbolConfig.isJackpot ? 'Jackpot!' : 'Yayy!';
 
       // Тройная вибрация при выигрыше
       this.vibrateTriple();
@@ -250,7 +261,11 @@ export default {
     // Сбрасываем игру
     this.money = 100;
     this.bet = 1;
-    this.values = [0, 0, 0].map(x => ({ value: x }));
+    this.values = [
+      this.symbolsConfig[0],
+      this.symbolsConfig[0],
+      this.symbolsConfig[0]
+    ];
     this.isSpinning = false;
     this.rollButtonText = 'ROLL';
     this.statusMessage = "Let's roll";
